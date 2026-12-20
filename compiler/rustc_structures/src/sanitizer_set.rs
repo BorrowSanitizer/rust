@@ -23,6 +23,7 @@ bitflags::bitflags! {
         const SAFESTACK = 1 << 11;
         const DATAFLOW = 1 << 12;
         const REALTIME = 1 << 13;
+        const BORROW = 1 << 14;
     }
 }
 
@@ -40,24 +41,29 @@ impl SanitizerSet {
         (SanitizerSet::ADDRESS, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::ADDRESS, SanitizerSet::KERNELHWADDRESS),
         (SanitizerSet::ADDRESS, SanitizerSet::SAFESTACK),
+        (SanitizerSet::ADDRESS, SanitizerSet::BORROW),
         (SanitizerSet::LEAK, SanitizerSet::MEMORY),
         (SanitizerSet::LEAK, SanitizerSet::THREAD),
         (SanitizerSet::LEAK, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::LEAK, SanitizerSet::KERNELHWADDRESS),
         (SanitizerSet::LEAK, SanitizerSet::SAFESTACK),
+        (SanitizerSet::LEAK, SanitizerSet::BORROW),
         (SanitizerSet::MEMORY, SanitizerSet::THREAD),
         (SanitizerSet::MEMORY, SanitizerSet::HWADDRESS),
         (SanitizerSet::MEMORY, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::MEMORY, SanitizerSet::KERNELHWADDRESS),
         (SanitizerSet::MEMORY, SanitizerSet::SAFESTACK),
+        (SanitizerSet::MEMORY, SanitizerSet::BORROW),
         (SanitizerSet::THREAD, SanitizerSet::HWADDRESS),
         (SanitizerSet::THREAD, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::THREAD, SanitizerSet::KERNELHWADDRESS),
         (SanitizerSet::THREAD, SanitizerSet::SAFESTACK),
+        (SanitizerSet::THREAD, SanitizerSet::BORROW),
         (SanitizerSet::HWADDRESS, SanitizerSet::MEMTAG),
         (SanitizerSet::HWADDRESS, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::HWADDRESS, SanitizerSet::KERNELHWADDRESS),
         (SanitizerSet::HWADDRESS, SanitizerSet::SAFESTACK),
+        (SanitizerSet::HWADDRESS, SanitizerSet::BORROW),
         (SanitizerSet::CFI, SanitizerSet::KCFI),
         (SanitizerSet::MEMTAG, SanitizerSet::KERNELADDRESS),
         (SanitizerSet::MEMTAG, SanitizerSet::KERNELHWADDRESS),
@@ -85,6 +91,7 @@ impl SanitizerSet {
             SanitizerSet::THREAD => "thread",
             SanitizerSet::HWADDRESS => "hwaddress",
             SanitizerSet::REALTIME => "realtime",
+            SanitizerSet::BORROW => "borrow",
             _ => return None,
         })
     }
@@ -145,6 +152,7 @@ impl FromStr for SanitizerSet {
             "thread" => SanitizerSet::THREAD,
             "hwaddress" => SanitizerSet::HWADDRESS,
             "realtime" => SanitizerSet::REALTIME,
+            "borrow" => SanitizerSet::BORROW,
             s => return Err(format!("unknown sanitizer {s}")),
         })
     }

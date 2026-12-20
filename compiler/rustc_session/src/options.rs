@@ -121,7 +121,8 @@ mod target_modifier_consistency_check {
             | SanitizerSet::KERNELADDRESS
             | SanitizerSet::KERNELHWADDRESS
             | SanitizerSet::SAFESTACK
-            | SanitizerSet::DATAFLOW;
+            | SanitizerSet::DATAFLOW
+            | SanitizerSet::BORROW;
 
         lparsed & tmod_sanitizers == rparsed & tmod_sanitizers
     }
@@ -1426,6 +1427,7 @@ pub mod parse {
                     "hwaddress" => SanitizerSet::HWADDRESS,
                     "safestack" => SanitizerSet::SAFESTACK,
                     "realtime" => SanitizerSet::REALTIME,
+                    "borrow" => SanitizerSet::BORROW,
                     _ => return false,
                 }
             }

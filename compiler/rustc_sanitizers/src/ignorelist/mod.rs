@@ -142,6 +142,11 @@ impl SanitizerIgnoreList {
         {
             enabled.remove(SanitizerSet::THREAD);
         }
+        if enabled.contains(SanitizerSet::BORROW)
+            && self.is_instance_ignored(tcx, instance, c"borrow")
+        {
+            enabled.remove(SanitizerSet::BORROW);
+        }
         if enabled.contains(SanitizerSet::HWADDRESS) && ignore_hwaddress {
             enabled.remove(SanitizerSet::HWADDRESS);
         }

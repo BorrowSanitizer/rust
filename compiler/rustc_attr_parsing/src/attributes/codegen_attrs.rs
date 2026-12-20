@@ -860,6 +860,7 @@ impl SingleAttributeParser for SanitizeParser {
                         );
                     }
                 },
+                sym::borrow => apply(SanitizerSet::BORROW),
                 _ => {
                     cx.adcx().expected_specific_argument_strings(
                         ident.span,

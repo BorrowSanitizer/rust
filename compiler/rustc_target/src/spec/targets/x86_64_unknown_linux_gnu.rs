@@ -18,7 +18,8 @@ pub(crate) fn target() -> Target {
         | SanitizerSet::MEMORY
         | SanitizerSet::SAFESTACK
         | SanitizerSet::THREAD
-        | SanitizerSet::REALTIME;
+        | SanitizerSet::REALTIME
+        | SanitizerSet::BORROW;
     base.supports_fentry = true;
     base.supports_xray = true;
 

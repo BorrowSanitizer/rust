@@ -898,9 +898,14 @@ impl Session {
         //
         // HWAddressSanitizer and KernelHWAddressSanitizer will use lifetimes to detect use after
         // scope bugs in the future.
-        || self.sanitizers().intersects(SanitizerSet::ADDRESS | SanitizerSet::KERNELADDRESS | SanitizerSet::MEMORY | SanitizerSet::HWADDRESS | SanitizerSet::KERNELHWADDRESS)
+        || self.sanitizers().intersects(SanitizerSet::ADDRESS | SanitizerSet::KERNELADDRESS | SanitizerSet::MEMORY | SanitizerSet::HWADDRESS | SanitizerSet::KERNELHWADDRESS | SanitizerSet::BORROW)
         // Lifetimes are necessary for retagging semantics.
-        || self.opts.unstable_opts.codegen_emit_retag.is_some()
+        || self.codegen_emit_retags()
+    }
+
+    pub fn codegen_emit_retags(&self) -> bool {
+        self.sanitizers.contains(SanitizerSet::BORROW)
+            || self.opts.unstable_opts.codegen_emit_retag.is_some()
     }
 
     pub fn diagnostic_width(&self) -> usize {

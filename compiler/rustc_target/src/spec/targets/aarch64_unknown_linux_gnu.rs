@@ -33,7 +33,8 @@ pub(crate) fn target() -> Target {
                 | SanitizerSet::MEMTAG
                 | SanitizerSet::THREAD
                 | SanitizerSet::HWADDRESS
-                | SanitizerSet::REALTIME,
+                | SanitizerSet::REALTIME
+                | SanitizerSet::BORROW,
             supports_xray: true,
             ..base::linux_gnu::opts()
         },

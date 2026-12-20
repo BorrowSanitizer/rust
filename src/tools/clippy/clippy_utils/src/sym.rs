@@ -167,7 +167,6 @@ generate! {
     binary_heap_pop_if,
     binaryheap_iter,
     bool_then,
-    borrow,
     borrow_mut,
     box_assume_init_into_vec_unsafe,
     btreemap_contains_key,
