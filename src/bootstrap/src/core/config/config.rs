@@ -27,7 +27,7 @@ use serde::Deserialize;
 use tracing::{instrument, span};
 
 use crate::core::backend::CodegenBackendKind;
-use crate::core::build_steps::llvm::{LLVM_INVALIDATION_PATHS, LlvmKind, LlvmOutput};
+use crate::core::build_steps::llvm::{self, LLVM_INVALIDATION_PATHS, LlvmKind, LlvmOutput};
 use crate::core::build_steps::test::failed_tests::collect_previously_failed_tests;
 use crate::core::config::flags::{Color, Flags, Subcommand, Warnings};
 use crate::core::config::target_selection::TargetSelectionList;
@@ -1204,6 +1204,19 @@ impl Config {
             panic!(
                 "Trying to use self-contained lld as a linker, but LLD is not being added to the sysroot. Enable it with rust.lld = true."
             );
+        }
+
+        let borsan_enabled = llvm_borsan.unwrap_or(false);
+        let host_sanitizers = target_config
+            .get(&host_target)
+            .and_then(|config| config.sanitizers)
+            .unwrap_or_else(|| build_sanitizers.unwrap_or(false));
+
+        if borsan_enabled && !host_sanitizers && llvm::BorSan::target_is_supported(host_target) {
+            eprintln!(
+                "ERROR: BorrowSanitizer requires sanitizers to be enabled via `build.sanitizers = true`."
+            );
+            helpers::exit_process(1);
         }
 
         if lld_enabled && is_host_system_llvm {

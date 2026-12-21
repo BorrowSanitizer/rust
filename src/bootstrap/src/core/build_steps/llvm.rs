@@ -1822,7 +1822,7 @@ impl CommandLineStep for Sanitizers {
     /// Builds sanitizer runtime libraries.
     fn run(self, builder: &Builder<'_>) -> Self::Output {
         let out_dir = builder.native_dir(self.target).join("sanitizers");
-        let runtimes = supported_sanitizers(&out_dir, self.target, &builder.config.channel);
+        let runtimes = supported_sanitizers(builder, &out_dir, self.target);
 
         if builder.config.dry_run() || runtimes.is_empty() {
             return runtimes;
@@ -1876,6 +1876,17 @@ impl CommandLineStep for Sanitizers {
             cfg.define("COMPILER_RT_USE_BUILTINS_LIBRARY", "ON");
         }
 
+        if builder.config.llvm_borsan {
+            if !BorSan::target_is_supported(self.target) {
+                builder.info(&format!(
+                    "target `{}` is not supported by BorrowSanitizer. skipping",
+                    self.target
+                ));
+            } else {
+                cfg.define("CMAKE_PROJECT_CompilerRT_INCLUDE", BorSan::compiler_rt_hook(builder));
+            }
+        }
+
         // On Darwin targets the sanitizer runtimes are build as universal binaries.
         // Unfortunately sccache currently lacks support to build them successfully.
         // Disable compiler launcher on Darwin targets to avoid potential issues.
@@ -1921,13 +1932,16 @@ pub struct SanitizerRuntime {
 
 /// Returns sanitizers available on a given target.
 fn supported_sanitizers(
+    builder: &Builder<'_>,
     out_dir: &Path,
     target: TargetSelection,
-    channel: &str,
 ) -> Vec<SanitizerRuntime> {
+    let channel = &builder.config.channel;
+    let filter_borsan = |comp: &&&str| **comp != "borsan" || builder.config.llvm_borsan;
     let darwin_libs = |os: &str, components: &[&str]| -> Vec<SanitizerRuntime> {
         components
             .iter()
+            .filter(filter_borsan)
             .map(move |c| {
                 let cmake_c = if *c == "ubsan" { "ubsan_standalone" } else { *c };
                 SanitizerRuntime {
@@ -1943,6 +1957,7 @@ fn supported_sanitizers(
     let common_libs = |os: &str, arch: &str, components: &[&str]| -> Vec<SanitizerRuntime> {
         components
             .iter()
+            .filter(filter_borsan)
             .map(move |c| {
                 let cmake_c = if *c == "ubsan" { "ubsan_standalone" } else { *c };
                 SanitizerRuntime {
@@ -1963,7 +1978,17 @@ fn supported_sanitizers(
         "aarch64-unknown-linux-gnu" => common_libs(
             "linux",
             "aarch64",
-            &["asan", "lsan", "msan", "tsan", "hwasan", "rtsan", "ubsan", "ubsan_minimal"],
+            &[
+                "asan",
+                "lsan",
+                "msan",
+                "tsan",
+                "hwasan",
+                "rtsan",
+                "ubsan",
+                "ubsan_minimal",
+                "borsan",
+            ],
         ),
         "aarch64-unknown-linux-ohos" => {
             common_libs("linux", "aarch64", &["asan", "lsan", "msan", "tsan", "hwasan"])
@@ -1994,6 +2019,7 @@ fn supported_sanitizers(
                 "rtsan",
                 "ubsan",
                 "ubsan_minimal",
+                "borsan",
             ],
         ),
         "x86_64-unknown-linux-gnuasan" => common_libs("linux", "x86_64", &["asan"]),
@@ -2648,5 +2674,17 @@ impl BorSan {
             "aarch64-unknown-linux-gnu" | "x86_64-unknown-linux-gnu" => true,
             _ => false,
         }
+    }
+
+    fn relative_path() -> &'static str {
+        "src/tools/bsan"
+    }
+
+    fn src_dir(builder: &Builder<'_>) -> PathBuf {
+        builder.config.src.join(Self::relative_path())
+    }
+
+    pub fn compiler_rt_hook(builder: &Builder<'_>) -> PathBuf {
+        Self::src_dir(builder).join("llvm-rt/hook.cmake")
     }
 }

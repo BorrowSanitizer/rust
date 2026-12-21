@@ -861,6 +861,14 @@ fn copy_sanitizers(
 
     for runtime in &runtimes {
         let dst = libdir.join(&runtime.name);
+
+        if runtime.name.contains("borsan") {
+            // BorrowSanitizer's runtime is linked and installed
+            // separately. It should not be added as a dependency
+            // to std. 
+            continue;
+        }
+
         builder.copy_link(&runtime.path, &dst, FileType::NativeLibrary);
 
         // The `aarch64-apple-ios-macabi` and `x86_64-apple-ios-macabi` are also supported for
