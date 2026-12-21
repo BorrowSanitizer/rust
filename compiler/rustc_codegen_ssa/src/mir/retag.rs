@@ -13,6 +13,7 @@ use rustc_middle::mir::interpret::Allocation;
 use rustc_middle::mir::{Rvalue, WithRetag};
 use rustc_middle::ty::layout::TyAndLayout;
 use rustc_middle::ty::{self, Ty};
+use rustc_structures::SanitizerSet;
 
 use crate::common::IntPredicate;
 use crate::mir::operand::{OperandRef, OperandRefBuilder, OperandValue};
@@ -474,6 +475,14 @@ impl<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>> PerByteTracking<'a, 'tcx, Bx> for U
 }
 
 impl<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>> FunctionCx<'a, 'tcx, Bx> {
+    pub(crate) fn retags_enabled(&self, bx: &mut Bx) -> bool {
+        let tcx = bx.tcx();
+        let attrs = tcx.codegen_instance_attrs(self.instance.def);
+        let borsan_is_not_disabled = !attrs.sanitizers.disabled.contains(SanitizerSet::BORROW);
+        let retags_are_enabled = tcx.sess.codegen_emit_retags();
+        borsan_is_not_disabled && retags_are_enabled
+    }
+
     /// Retags the pointers within an [`OperandRef`].
     pub(crate) fn codegen_retag_operand(
         &mut self,

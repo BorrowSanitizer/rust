@@ -668,7 +668,7 @@ fn arg_local_refs<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>>(
             }
         })
         .collect::<Vec<_>>();
-    if bx.tcx().sess.opts.unstable_opts.codegen_emit_retag.is_some() {
+    if fx.retags_enabled(bx) {
         args = args
             .iter()
             .map(|arg| match arg {

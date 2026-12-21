@@ -14,8 +14,7 @@ impl<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>> FunctionCx<'a, 'tcx, Bx> {
         self.set_debug_loc(bx, statement.source_info);
         match statement.kind {
             mir::StatementKind::Assign((ref place, ref rvalue)) => {
-                let needs_retag = bx.tcx().sess.opts.unstable_opts.codegen_emit_retag.is_some()
-                    && retag::rvalue_needs_retag(rvalue);
+                let needs_retag = self.retags_enabled(bx) && retag::rvalue_needs_retag(rvalue);
 
                 if let Some(index) = place.as_local() {
                     match self.locals[index] {

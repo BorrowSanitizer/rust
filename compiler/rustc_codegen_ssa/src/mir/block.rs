@@ -2527,19 +2527,19 @@ impl<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>> FunctionCx<'a, 'tcx, Bx> {
         llval: Bx::Value,
     ) {
         use self::ReturnDest::*;
-        let retags_enabled = bx.tcx().sess.opts.unstable_opts.codegen_emit_retag.is_some();
+
         match dest {
             Nothing => (),
             Store(dst) => {
                 bx.store_arg(ret_abi, llval, dst);
-                if retags_enabled {
+                if self.retags_enabled(bx) {
                     self.codegen_retag_place(bx, dst, false);
                 }
             }
             IndirectOperand(tmp, index) => {
                 let mut op = bx.load_operand(tmp);
                 tmp.storage_dead(bx);
-                if retags_enabled {
+                if self.retags_enabled(bx) {
                     op = self.codegen_retag_operand(bx, op, false);
                 }
                 self.define_local(index, op);
@@ -2557,7 +2557,7 @@ impl<'a, 'tcx, Bx: BuilderMethods<'a, 'tcx>> FunctionCx<'a, 'tcx, Bx> {
                 } else {
                     OperandRef::from_immediate_or_packed_pair(bx, llval, ret_abi.layout)
                 };
-                if retags_enabled {
+                if self.retags_enabled(bx) {
                     op = self.codegen_retag_operand(bx, op, false);
                 }
                 self.define_local(index, op);
