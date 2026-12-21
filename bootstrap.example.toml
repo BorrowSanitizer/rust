@@ -103,6 +103,9 @@
 # Whether to build Enzyme as AutoDiff backend.
 #llvm.enzyme = false
 
+# Whether to build BorrowSanitizer 
+#llvm.borsan = false
+
 # Whether to build LLVM with support for its gpu offload runtime.
 #llvm.offload = false
 

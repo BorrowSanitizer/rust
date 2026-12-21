@@ -161,6 +161,7 @@ pub(crate) struct Config {
     pub llvm_assertions: bool,
     pub llvm_tests: bool,
     pub llvm_enzyme: bool,
+    pub llvm_borsan: bool,
     pub llvm_offload: bool,
     pub llvm_plugins: bool,
     pub llvm_optimize: bool,
@@ -312,6 +313,7 @@ pub(crate) struct Config {
     pub in_tree_llvm_info: channel::GitInfo,
     pub in_tree_gcc_info: channel::GitInfo,
     pub in_tree_tpde_info: channel::GitInfo,
+    pub borsan_info: channel::GitInfo,
 
     /// rustc/cargo/rustdoc/clippy paths specified in the config file
     /// Access the `initial_` fields from `Session` to use either the externally configured
@@ -644,6 +646,7 @@ impl Config {
             assertions: llvm_assertions,
             tests: llvm_tests,
             enzyme: llvm_enzyme,
+            borsan: llvm_borsan,
             plugins: llvm_plugin,
             static_libstdcpp: llvm_static_libstdcpp,
             libzstd: llvm_libzstd,
@@ -1389,6 +1392,7 @@ NOTE: Please add `--stage 2` to your command line, or if you're sure you want to
         let in_tree_tpde_info = git_info(&exec_ctx, false, &src.join("src/tpde"));
         let enzyme_info = git_info(&exec_ctx, omit_git_hash, &src.join("src/tools/enzyme"));
         let miri_info = git_info(&exec_ctx, omit_git_hash, &src.join("src/tools/miri"));
+        let borsan_info = git_info(&exec_ctx, omit_git_hash, &src.join("src/tools/borsan"));
         let rust_analyzer_info =
             git_info(&exec_ctx, omit_git_hash, &src.join("src/tools/rust-analyzer"));
         let rustfmt_info = git_info(&exec_ctx, omit_git_hash, &src.join("src/tools/rustfmt"));
@@ -1433,6 +1437,7 @@ NOTE: Please add `--stage 2` to your command line, or if you're sure you want to
             bindir: install_bindir.map(PathBuf::from).unwrap_or("bin".into()),
             bootstrap_cache_path: build_bootstrap_cache_path,
             bootstrap_override_lld,
+            borsan_info,
             bypass_bootstrap_lock: flags_bypass_bootstrap_lock,
             cargo_info,
             cargo_native_static: build_cargo_native_static.unwrap_or(false),
@@ -1505,6 +1510,7 @@ NOTE: Please add `--stage 2` to your command line, or if you're sure you want to
             llvm_allow_old_toolchain: llvm_allow_old_toolchain.unwrap_or(false),
             llvm_assertions,
             llvm_bitcode_linker_enabled: rust_llvm_bitcode_linker.unwrap_or(false),
+            llvm_borsan: llvm_borsan.unwrap_or(false),
             llvm_build_config: llvm_build_config.clone().unwrap_or(Default::default()),
             llvm_cflags,
             llvm_ci_mode,

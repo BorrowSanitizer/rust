@@ -2498,3 +2498,155 @@ impl CommandLineStep for Tpde {
         Some(StepMetadata::build("tpde", self.target))
     }
 }
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct BorSanPlugin {
+    pub target: TargetSelection,
+}
+
+impl CommandLineStep for BorSanPlugin {
+    type Output = PathBuf;
+    const IS_HOST: bool = true;
+
+    fn should_run(run: ShouldRun<'_>) -> ShouldRun<'_> {
+        run.path("src/tools/borsan/llvm-pass").alias("borsan-plugin")
+    }
+
+    fn make_run(run: RunConfig<'_>) {
+        run.builder.ensure(BorSanPlugin { target: run.target });
+    }
+
+    // Much of this step is similar to Enzyme and TDPE.
+    fn run(self, builder: &Builder<'_>) -> Self::Output {
+        let BorSanPlugin { target } = self;
+        let step_name: &str = "borsan-plugin";
+
+        builder.require_submodule(
+            "src/tools/borsan",
+            Some("The BorrowSanitizer sources are required."),
+        );
+
+        if !BorSan::target_is_supported(target) {
+            builder.info(&format!(
+                "WARNING: BorrowSanitizer is not supported on target `{}`",
+                target.triple
+            ));
+        }
+
+        let llvm_output = builder.ensure(Llvm { target });
+
+        if builder.config.dry_run() {
+            return builder.config.tempdir();
+        }
+
+        let out_dir = builder.config.out.join(target).join(step_name);
+
+        let llvm_version_major = llvm::get_llvm_version_major(builder, &builder.host_llvm_config());
+        let lib_ext = std::env::consts::DLL_EXTENSION;
+        let lib_name = format!("libborsan-plugin-{llvm_version_major}");
+        let build_dir = out_dir.join(libdir(target));
+        let plugin_path = build_dir.join(&lib_name).with_extension(lib_ext);
+
+        let src_dir = builder.config.src.join("src/tools/borsan/llvm-pass");
+
+        // We want to force a rebuild of the LLVM pass plugin when LLVM is updated.
+        let borsan_hash_input = builder.borsan_info.sha().unwrap_or_default().to_owned()
+            + builder.in_tree_llvm_info.sha().unwrap_or_default();
+
+        static STAMP_HASH_MEMO: OnceLock<String> = OnceLock::new();
+        let smart_stamp_hash = STAMP_HASH_MEMO
+            .get_or_init(|| generate_smart_stamp_hash(builder, &src_dir, &borsan_hash_input));
+
+        t!(fs::create_dir_all(&out_dir));
+        let stamp = BuildStamp::new(&out_dir)
+            .with_prefix(step_name)
+            .add_stamp(smart_stamp_hash)
+            .add_stamp(builder.config.llvm_assertions)
+            .add_stamp(builder.config.llvm_optimize)
+            .add_stamp(builder.config.llvm_release_debuginfo);
+
+        trace!(?out_dir, "checking BorrowSanitizer's build stamp");
+        if stamp.is_up_to_date() {
+            trace!(?out_dir, "BorrowSanitizer's build artifacts are up to date");
+            if smart_stamp_hash.is_empty() {
+                builder.info(
+                    "Could not determine the BorrowSanitizer submodule commit hash. \
+                        Assuming that a rebuild is not necessary.",
+                );
+                builder.info(&format!(
+                    "To force BorrowSanitizer to rebuild, remove the file `{}`",
+                    stamp.path().display()
+                ));
+            }
+            return plugin_path;
+        }
+
+        let _guard = builder.msg_unstaged(Kind::Build, step_name, target);
+        t!(stamp.remove());
+
+        let _time = helpers::timeit(builder);
+
+        let mut cfg = cmake::Config::new(src_dir);
+
+        // Like with Enzyme, BorrowSanitizer devs maintain upstream compatibility but
+        // only fix deprecations when they are about to turn into a hard error.
+        let mut cflags = CcFlags::default();
+        cflags.push_all("-Wno-deprecated");
+
+        // Re-use the same flags as llvm to control the level of debug information
+        let profile = get_llvm_profile(&builder.config);
+
+        cfg.out_dir(&out_dir)
+            .profile(profile)
+            .define("LLVM_CONFIG_PATH", llvm_output.llvm_config());
+
+        let mut ldflags = LdFlags::default();
+        try_link_with_in_tree_lld(builder, target, &llvm_output, &mut cfg, &mut ldflags);
+        configure_cmake(builder, target, &mut cfg, true, ldflags, cflags, &[]);
+
+        if builder.config.llvm_clang {
+            let clang_bin_dir = llvm_output.llvm_config().parent().map(Path::to_path_buf).unwrap();
+            let clang = clang_bin_dir.join(exe("clang", target));
+            let clangxx = clang_bin_dir.join(exe("clang++", target));
+            cfg.define("CMAKE_C_COMPILER", &clang)
+                .define("CMAKE_CXX_COMPILER", &clangxx)
+                .define("CMAKE_ASM_COMPILER", &clang);
+        }
+
+        cfg.build();
+
+        // Strip debug info from the LLVM pass.
+        if builder.config.llvm_optimize && !builder.config.llvm_release_debuginfo {
+            crate::core::build_steps::compile::strip_debug(builder, target, &plugin_path);
+        }
+
+        // At this point, `out_dir` should contain the built
+        // libborsan-plugin-<LLVM-version>.<dylib-ext> file.
+        if !plugin_path.exists() {
+            eprintln!(
+                "`{lib_name}` not found in `{}`. Either the build has failed or BorrowSanitizer was built with a wrong version of LLVM",
+                build_dir.display()
+            );
+            helpers::exit_process(1);
+        }
+
+        t!(stamp.write());
+        plugin_path
+    }
+
+    fn metadata(&self) -> Option<StepMetadata> {
+        Some(StepMetadata::build("borsan-plugin", self.target))
+    }
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+pub struct BorSan;
+
+impl BorSan {
+    pub fn target_is_supported(target: TargetSelection) -> bool {
+        match &*target.triple {
+            "aarch64-unknown-linux-gnu" | "x86_64-unknown-linux-gnu" => true,
+            _ => false,
+        }
+    }
+}

@@ -2587,6 +2587,21 @@ impl CommandLineStep for Assemble {
             }
         }
 
+        if builder.config.llvm_borsan {
+            debug!("`llvm_borsan` requested");
+            if !llvm::BorSan::target_is_supported(host) {
+                builder.info(&format!(
+                    "host target `{host}` not supported by BorrowSanitizer. skipping"
+                ));
+            } else {
+                let borsan_plugin = builder.ensure(llvm::BorSanPlugin { target: host });
+                let target_libdir =
+                    builder.sysroot_target_libdir(target_compiler, target_compiler.host);
+                let target_dst_lib = target_libdir.join(borsan_plugin.file_name().unwrap());
+                builder.copy_link(&borsan_plugin, &target_dst_lib, FileType::NativeLibrary);
+            }
+        }
+
         // Ensure that `libLLVM.so` ends up in the newly build compiler directory,
         // so that it can be found when the newly built `rustc` is run.
         debug!(

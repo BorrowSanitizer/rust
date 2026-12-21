@@ -17,6 +17,7 @@ define_config! {
         assertions: Option<bool> = "assertions",
         tests: Option<bool> = "tests",
         enzyme: Option<bool> = "enzyme",
+        borsan: Option<bool> = "borsan",
         plugins: Option<bool> = "plugins",
         static_libstdcpp: Option<bool> = "static-libstdcpp",
         libzstd: Option<bool> = "libzstd",
@@ -121,6 +122,7 @@ pub fn check_incompatible_options_for_ci_llvm(
         build_config,
         enzyme,
         tpde: _,
+        borsan,
     } = ci_llvm_config;
 
     err!(current_llvm_config.optimize, optimize);
@@ -143,6 +145,7 @@ pub fn check_incompatible_options_for_ci_llvm(
     err!(current_llvm_config.build_config, build_config);
     err!(current_llvm_config.plugins, plugins);
     err!(current_llvm_config.enzyme, enzyme);
+    err!(current_llvm_config.enzyme, borsan);
 
     warn!(current_llvm_config.enable_warnings, enable_warnings);
 
