@@ -18,6 +18,7 @@ pub fn filter_dirs(path: &Path) -> bool {
         "library/hashbrown",
         "library/portable-simd",
         "library/stdarch",
+        "src/tools/borsan",
         "src/tools/cargo",
         "src/tools/clippy",
         "src/tools/libcxx-version",

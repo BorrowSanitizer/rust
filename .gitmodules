@@ -51,3 +51,7 @@
 	path = src/tpde
 	url = https://github.com/rust-lang/tpde.git
 	shallow = true
+[submodule "src/tools/borsan"]
+	path = src/tools/borsan
+	url = https://github.com/BorrowSanitizer/borsan.git
+	branch = icmccorm/borsan
