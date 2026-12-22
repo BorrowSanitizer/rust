@@ -1847,6 +1847,9 @@ fn add_sanitizer_libraries(
             link_sanitizer_runtime(sess, flavor, linker, "ubsan");
         }
     }
+    if sanitizer.contains(SanitizerSet::BORROW) {
+        link_sanitizer_runtime(sess, flavor, linker, "borsan");
+    }
 }
 
 fn link_sanitizer_runtime(

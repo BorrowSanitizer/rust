@@ -14,6 +14,7 @@ pub(crate) use self::conversions::*;
 pub(crate) use self::ffi::*;
 pub(crate) use self::metadata_kind::*;
 
+pub(crate) mod borsan_ffi;
 mod conversions;
 pub(crate) mod diagnostic;
 pub(crate) mod enzyme_ffi;
@@ -22,6 +23,7 @@ mod metadata_kind;
 pub(crate) mod offload_ffi;
 pub(crate) mod tpde_ffi;
 
+pub(crate) use self::borsan_ffi::*;
 pub(crate) use self::enzyme_ffi::*;
 pub(crate) use self::offload_ffi::*;
 pub(crate) use self::tpde_ffi::*;

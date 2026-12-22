@@ -28,7 +28,7 @@ use rustc_middle::ty::TyCtxt;
 use rustc_session::config::{JobsMode, LtoCli, OptLevel, OutputFilenames, PrintKind, PrintRequest};
 use rustc_session::{CodegenBackendInit, EarlySession, Session};
 use rustc_span::{Symbol, sym};
-use rustc_structures::CrateType;
+use rustc_structures::{CrateType, SanitizerSet};
 use rustc_target::spec::{RelocModel, SplitDebuginfo, TlsModel};
 
 use crate::back::owned_target_machine::OwnedTargetMachine;
@@ -255,6 +255,22 @@ impl CodegenBackend for LlvmCodegenBackend {
                     != SplitDebuginfo::Off
                 {
                     sess.dcx().emit_fatal(crate::diagnostics::TpdeSplitDebugInfoUsed);
+                }
+            }
+        }
+
+        // Similar to TPDE and Enzyme, BorrowSanitizer requires a pass plugin
+        // (`libborsan-plugin-<major>`) to be available within the user's sysroot.
+        {
+            if sess.sanitizers().contains(SanitizerSet::BORROW) {
+                match llvm::BorSanPlugin::get_or_init(&sess.opts.sysroot) {
+                    Ok(_) => {}
+                    Err(llvm::BorSanPluginError::NotFound { err }) => {
+                        sess.dcx().emit_fatal(crate::diagnostics::BorSanPluginMissing { err });
+                    }
+                    Err(llvm::BorSanPluginError::LoadFailed { err }) => {
+                        sess.dcx().emit_fatal(crate::diagnostics::BorSanPluginUnavailable { err });
+                    }
                 }
             }
         }

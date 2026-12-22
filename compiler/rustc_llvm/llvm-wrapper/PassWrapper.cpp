@@ -689,6 +689,7 @@ enum class LLVMRustOptStage {
 struct LLVMRustSanitizerOptions {
   bool SanitizeAddress;
   bool SanitizeAddressRecover;
+  bool SanitizeBorrow;
   bool SanitizeCFI;
   bool SanitizeDataFlow;
   char **SanitizeDataFlowABIList;
@@ -750,6 +751,7 @@ extern "C" LLVMRustResult LLVMRustOptimize(
     LLVMRustBuffer **ThinLTOSummaryBufferRef, bool MergeFunctions,
     bool UnrollLoops, bool SLPVectorize, bool LoopVectorize,
     bool DisableSimplifyLibCalls, bool EmitLifetimeMarkers,
+    LLVMGetPassPluginInfo GetBorSanPluginInfo,
     registerEnzymeAndPassPipelineFn EnzymePtr, bool PrintBeforeEnzyme,
     bool PrintAfterEnzyme, bool PrintPasses,
     LLVMRustSanitizerOptions *SanitizerOptions, const char *PGOGenPath,
@@ -898,6 +900,14 @@ extern "C" LLVMRustResult LLVMRustOptimize(
   }
 
   if (SanitizerOptions) {
+    if (SanitizerOptions->SanitizeBorrow) {
+      assert(GetBorSanPluginInfo && "`-Zsanitizer=borrow` is set, but the pass plugin is missing");
+      llvm::PassPluginLibraryInfo PluginInfo = GetBorSanPluginInfo();
+      if (PluginInfo.RegisterPassBuilderCallbacks) {
+        PluginInfo.RegisterPassBuilderCallbacks(PB);
+      }
+    }
+
     if (SanitizerOptions->SanitizeDataFlow) {
       std::vector<std::string> ABIListFiles(
           SanitizerOptions->SanitizeDataFlowABIList,

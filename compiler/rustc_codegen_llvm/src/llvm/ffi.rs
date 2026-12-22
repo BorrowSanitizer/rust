@@ -482,6 +482,7 @@ pub(crate) enum OptStage {
 pub(crate) struct SanitizerOptions {
     pub sanitize_address: bool,
     pub sanitize_address_recover: bool,
+    pub sanitize_borrow: bool,
     pub sanitize_cfi: bool,
     pub sanitize_dataflow: bool,
     pub sanitize_dataflow_abilist: *const *const c_char,
@@ -2537,6 +2538,7 @@ unsafe extern "C" {
         LoopVectorize: bool,
         DisableSimplifyLibCalls: bool,
         EmitLifetimeMarkers: bool,
+        GetBorSanPluginInfo: *const c_void,
         RunEnzyme: *const c_void,
         PrintBeforeEnzyme: bool,
         PrintAfterEnzyme: bool,

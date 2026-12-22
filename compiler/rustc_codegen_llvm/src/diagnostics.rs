@@ -126,6 +126,18 @@ pub(crate) struct TpdeComponentMissing {
 }
 
 #[derive(Diagnostic)]
+#[diag("failed to load the BorrowSanitizer LLVM pass plugin: {$err}")]
+pub(crate) struct BorSanPluginUnavailable {
+    pub err: String,
+}
+
+#[derive(Diagnostic)]
+#[diag("unable to locate the BorrowSanitizer pass plugin in the sysroot: {$err}")]
+pub(crate) struct BorSanPluginMissing {
+    pub err: String,
+}
+
+#[derive(Diagnostic)]
 #[diag("using -Zllvm-tpde with optimization levels higher than 1 is not recommended")]
 #[note(
     "compilation with TPDE at higher opt levels is more likely to fail, and to have worse runtime performance than LLVM even if it succeeds"

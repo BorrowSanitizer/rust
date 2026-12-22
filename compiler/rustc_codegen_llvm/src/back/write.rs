@@ -635,6 +635,7 @@ pub(crate) unsafe fn llvm_optimize<'ll>(
         Some(llvm::SanitizerOptions {
             sanitize_address: config.sanitizer.contains(SanitizerSet::ADDRESS),
             sanitize_address_recover: config.sanitizer_recover.contains(SanitizerSet::ADDRESS),
+            sanitize_borrow: config.sanitizer.contains(SanitizerSet::BORROW),
             sanitize_cfi: config.sanitizer.contains(SanitizerSet::CFI),
             sanitize_dataflow: config.sanitizer.contains(SanitizerSet::DATAFLOW),
             sanitize_dataflow_abilist: sanitize_dataflow_abilist_ptrs.as_ptr(),
@@ -782,6 +783,13 @@ pub(crate) unsafe fn llvm_optimize<'ll>(
         std::ptr::null()
     };
 
+    let borsan_fn = if config.sanitizer.contains(SanitizerSet::BORROW) {
+        let wrapper = llvm::BorSanPlugin::get_instance();
+        wrapper.get_plugin_info
+    } else {
+        std::ptr::null()
+    };
+
     let result = unsafe {
         llvm::LLVMRustOptimize(
             llmod,
@@ -800,6 +808,7 @@ pub(crate) unsafe fn llvm_optimize<'ll>(
             vectorize_loop,
             config.no_builtins,
             config.emit_lifetime_markers,
+            borsan_fn,
             enzyme_fn,
             print_before_enzyme,
             print_after_enzyme,
