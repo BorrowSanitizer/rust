@@ -323,6 +323,9 @@ struct Args {
     has_offload: bool,
     #[arg(long)]
     has_tpde: bool,
+    /// Run tests that require BorrowSanitizer.
+    #[arg(long)]
+    has_borsan: bool,
     /// Whether rustc was built with debug assertions.
     #[arg(long)]
     with_rustc_debug_assertions: bool,
@@ -547,9 +550,11 @@ pub(crate) fn parse_config(args: Vec<String>) -> Config {
         git_hash: args.git_hash,
         git_merge_commit_email: args.git_merge_commit_email,
 
+        has_borsan: args.has_borsan,
         has_enzyme: args.has_enzyme,
         has_offload: args.has_offload,
         has_tpde: args.has_tpde,
+
         host: args.host,
         host_compile_lib_path: make_absolute(args.compile_lib_path),
         host_linker: args.host_linker,

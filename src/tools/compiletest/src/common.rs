@@ -666,6 +666,9 @@ pub(crate) struct Config {
     /// Whether to run tests with the `tpde` LLVM backend
     pub(crate) has_tpde: bool,
 
+    /// Whether to run tests with BorrowSanitizer
+    pub(crate) has_borsan: bool,
+
     /// The current Rust channel info.
     ///
     /// FIXME: treat this more carefully; "stable", "beta" and "nightly" are definitely valid, but

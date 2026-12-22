@@ -122,6 +122,13 @@ pub(crate) fn prepare_needs_conditions(config: &Config) -> PreparedNeedsConditio
             ignore_reason: "ignored on targets without address sanitizer",
         },
         Need {
+            name: "needs-sanitizer-borrow",
+            condition: sanitizers.contains(&Sanitizer::Borrow)
+                && config.has_borsan
+                && config.default_codegen_backend.is_llvm(),
+            ignore_reason: "ignored on targets without borrow sanitizer",
+        },
+        Need {
             name: "needs-sanitizer-cfi",
             condition: sanitizers.contains(&Sanitizer::Cfi),
             ignore_reason: "ignored on targets without CFI sanitizer",

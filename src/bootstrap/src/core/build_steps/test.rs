@@ -2657,6 +2657,10 @@ Please disable assertions with `rust.debug-assertions = false`.
             cmd.arg("--has-tpde");
         }
 
+        if builder.sess.config.llvm_borsan {
+            cmd.arg("--has-borsan");
+        }
+
         if builder.config.cmd.bless() {
             cmd.arg("--bless");
         }
