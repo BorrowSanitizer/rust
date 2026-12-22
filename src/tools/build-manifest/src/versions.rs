@@ -90,6 +90,7 @@ pkg_type! {
     ],
     Enzyme = "enzyme"; preview = true,
     Offload = "offload"; preview = true,
+    BorSan = "borsan"; preview = true,
 }
 
 impl PkgType {
@@ -130,6 +131,7 @@ impl PkgType {
             PkgType::LlvmBitcodeLinker => true,
             PkgType::Enzyme => true,
             PkgType::Offload => true,
+            PkgType::BorSan => true,
         }
     }
 
@@ -168,6 +170,7 @@ impl PkgType {
             LlvmBitcodeLinker => HOSTS,
             Enzyme => HOSTS,
             Offload => HOSTS,
+            BorSan => HOSTS,
         }
     }
 

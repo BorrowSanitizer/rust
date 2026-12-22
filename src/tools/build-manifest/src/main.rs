@@ -39,7 +39,8 @@ fn is_nightly_only(pkg: &PkgType) -> bool {
         | PkgType::RustcCodegenGcc
         | PkgType::Gcc { .. }
         | PkgType::Enzyme
-        | PkgType::Offload => true,
+        | PkgType::Offload
+        | PkgType::BorSan => true,
         PkgType::Rust
         | PkgType::RustSrc
         | PkgType::Rustc
@@ -332,7 +333,8 @@ impl Builder {
                 | PkgType::Gcc { .. }
                 | PkgType::LlvmBitcodeLinker
                 | PkgType::Enzyme
-                | PkgType::Offload => {
+                | PkgType::Offload
+                | PkgType::BorSan => {
                     extensions.push(host_component(pkg));
                 }
                 PkgType::RustcDev => {
