@@ -2850,6 +2850,55 @@ impl CommandLineStep for Enzyme {
     }
 }
 
+/// Distributes BorrowSanitizer's runtime library and pass plugin.
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct BorSan {
+    /// BorrowSanitizer will by usable by rustc on this host.
+    pub target: TargetSelection,
+}
+
+impl CommandLineStep for BorSan {
+    type Output = Option<GeneratedTarball>;
+
+    fn should_run(run: ShouldRun<'_>) -> ShouldRun<'_> {
+        run.alias("borsan")
+    }
+
+    fn is_default_step(builder: &Builder<'_>) -> bool {
+        builder.config.llvm_borsan
+    }
+
+    fn make_run(run: RunConfig<'_>) {
+        run.builder.ensure(BorSan { target: run.target });
+    }
+
+    fn run(self, builder: &Builder<'_>) -> Option<GeneratedTarball> {
+        let target = self.target;
+
+        // Skip building BorrowSanitizer for "dist" or "install" on the stable/beta
+        // channels and for targets that are not supported yet.
+        if !builder.sess.unstable_features() || !llvm::BorSan::target_is_supported(target) {
+            return None;
+        }
+
+        let build_compiler = builder.compiler_for_std(builder.stage);
+        let rt = builder.ensure(llvm::BorSanRt { build_compiler, target });
+        let pass = builder.ensure(llvm::BorSanPlugin { target });
+
+        let target_libdir = format!("lib/rustlib/{}/lib", target.triple);
+
+        // Prepare the image directory
+        let mut tarball = Tarball::new(builder, "borsan", &target.triple);
+        tarball.set_overlay(OverlayKind::BorSan);
+        tarball.is_preview(true);
+
+        tarball.add_file(&rt, &target_libdir, FileType::NativeLibrary);
+        tarball.add_file(&pass, &target_libdir, FileType::NativeLibrary);
+
+        Some(tarball.generate())
+    }
+}
+
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub struct Offload {
     pub target: TargetSelection,

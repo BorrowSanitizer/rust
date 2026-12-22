@@ -30,6 +30,7 @@ pub(crate) enum OverlayKind {
     LlvmBitcodeLinker,
     Enzyme,
     Offload,
+    BorSan,
 }
 
 impl OverlayKind {
@@ -93,6 +94,7 @@ impl OverlayKind {
                 "src/gcc/COPYING3",
                 "src/gcc/COPYING3.LIB",
             ],
+            OverlayKind::BorSan => &["src/tools/borsan/README.md", "src/tools/borsan/LICENSE.txt"],
         }
     }
 
@@ -119,6 +121,7 @@ impl OverlayKind {
             OverlayKind::Gcc => builder.rust_version(),
             OverlayKind::Enzyme => builder.rust_version(),
             OverlayKind::Offload => builder.rust_version(),
+            OverlayKind::BorSan => builder.rust_version(),
         }
     }
 }

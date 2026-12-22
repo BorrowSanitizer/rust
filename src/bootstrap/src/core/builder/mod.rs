@@ -1004,6 +1004,7 @@ impl<'a> Builder<'a> {
                 dist::LlvmBitcodeLinker,
                 dist::RustDev,
                 dist::Enzyme,
+                dist::BorSan,
                 dist::Offload,
                 dist::Bootstrap,
                 dist::Extended,
