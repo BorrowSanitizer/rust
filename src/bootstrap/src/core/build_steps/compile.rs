@@ -166,7 +166,6 @@ impl CommandLineStep for Std {
         {
             let compiler = self.build_compiler;
             builder.ensure(StdLink::from_std(self, compiler));
-
             return None;
         }
 
@@ -840,6 +839,20 @@ impl Step for StdLink {
                 &hostdir,
                 &build_stamp::libstd_stamp(builder, compiler, target),
             );
+
+            if builder.config.llvm_borsan {
+                if !llvm::BorSan::target_is_supported(target) {
+                    builder.info(&format!(
+                        "target `{target}` not supported by BorrowSanitizer. skipping"
+                    ));
+                } else {
+                    let borsan_rt =
+                        builder.ensure(llvm::BorSanRt { target, build_compiler: compiler });
+                    let dest_dir = builder.sysroot_target_libdir(target_compiler, target);
+                    let dest_file = dest_dir.join(borsan_rt.file_name().unwrap());
+                    builder.copy_link(&borsan_rt, &dest_file, FileType::NativeLibrary);
+                }
+            }
         }
     }
 }
@@ -862,10 +875,9 @@ fn copy_sanitizers(
     for runtime in &runtimes {
         let dst = libdir.join(&runtime.name);
 
-        if runtime.name.contains("borsan") {
-            // BorrowSanitizer's runtime is linked and installed
-            // separately. It should not be added as a dependency
-            // to std. 
+        if runtime.is_borsan() {
+            // BorrowSanitizer's runtime is an unstable component
+            // and should not be added as a dependency for this target.
             continue;
         }
 

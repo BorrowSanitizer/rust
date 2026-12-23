@@ -17,11 +17,13 @@ use std::{env, fs};
 use build_helper::git::PathFreshness;
 
 use crate::core::build_steps::llvm;
+use crate::core::build_steps::tool::SourceType;
 use crate::core::builder::{
-    Builder, CommandLineStep, Kind, RunConfig, ShouldRun, Step, StepMetadata,
+    self, Builder, CommandLineStep, Kind, RunConfig, ShouldRun, Step, StepMetadata,
 };
+use crate::core::compiler::Compiler;
 use crate::core::config::{Config, LlvmCiMode, LlvmPgoGenerationMode, TargetSelection};
-use crate::core::session::CLang;
+use crate::core::session::{CLang, Mode};
 use crate::trace;
 use crate::utils::build_stamp::{BuildStamp, generate_smart_stamp_hash};
 use crate::utils::exec::command;
@@ -1930,6 +1932,12 @@ pub struct SanitizerRuntime {
     pub name: String,
 }
 
+impl SanitizerRuntime {
+    pub fn is_borsan(&self) -> bool {
+        self.cmake_target.starts_with("clang_rt.borsan")
+    }
+}
+
 /// Returns sanitizers available on a given target.
 fn supported_sanitizers(
     builder: &Builder<'_>,
@@ -2546,7 +2554,6 @@ impl CommandLineStep for BorSanPlugin {
     fn run(self, builder: &Builder<'_>) -> Self::Output {
         let BorSanPlugin { target } = self;
         let step_name: &str = "borsan-plugin";
-
         builder.require_submodule(
             "src/tools/borsan",
             Some("The BorrowSanitizer sources are required."),
@@ -2659,13 +2666,94 @@ impl CommandLineStep for BorSanPlugin {
         t!(stamp.write());
         plugin_path
     }
+}
 
-    fn metadata(&self) -> Option<StepMetadata> {
-        Some(StepMetadata::build("borsan-plugin", self.target))
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct BorSanRt {
+    pub build_compiler: Compiler,
+    pub target: TargetSelection,
+}
+
+impl CommandLineStep for BorSanRt {
+    type Output = PathBuf;
+
+    fn should_run(run: ShouldRun<'_>) -> ShouldRun<'_> {
+        run.path("src/tools/borsan/core-rt").alias("borsan-rt")
+    }
+
+    fn make_run(run: RunConfig<'_>) {
+        let build_compiler = run.builder.compiler_for_std(run.builder.stage);
+        run.builder.std(build_compiler, run.target);
+        run.builder.ensure(BorSanRt { build_compiler, target: run.target });
+    }
+
+    fn run(self, builder: &Builder<'_>) -> Self::Output {
+        let Self { build_compiler, target } = self;
+        builder.require_submodule(
+            BorSan::relative_path(),
+            Some("The BorrowSanitizer sources are required."),
+        );
+
+        if !BorSan::target_is_supported(target) {
+            builder.info(&format!(
+                "WARNING: BorrowSanitizer is not supported on target `{}`",
+                target.triple
+            ));
+        }
+
+        let sanitizers = builder.ensure(Sanitizers { target });
+
+        let llvm_config = builder.host_llvm_config();
+        let llvm_ar = llvm_config.with_file_name(exe("llvm-ar", builder.host_target));
+
+        let mode = Mode::ToolRustcPrivate;
+        let kind = Kind::Build;
+
+        let lib_name: &str = "libborsan_core_rt.a";
+        let out_dir = builder.cargo_out(build_compiler, mode, target);
+        let lib_path = out_dir.join(lib_name);
+
+        if builder.config.dry_run() {
+            return out_dir;
+        }
+
+        let mut cargo =
+            builder::Cargo::new(builder, build_compiler, mode, SourceType::Submodule, target, kind);
+
+        let manifest = BorSan::src_dir(builder).join("core-rt/Cargo.toml");
+        cargo.arg("--manifest-path").arg(manifest);
+        cargo.arg("-Zbuild-std=core,alloc");
+        cargo.rustflag("-Cpanic=abort");
+
+        let _guard = builder.msg(kind, "borsan-rt", mode, build_compiler, target);
+
+        cargo.into_cmd().run(builder);
+
+        if !lib_path.exists() {
+            eprintln!(
+                "BorrowSanitizer build failed: `{lib_name}` not found in `{}`.",
+                out_dir.display()
+            );
+            helpers::exit_process(1);
+        }
+
+        let llvm_rt = sanitizers.iter().find(|rt| rt.is_borsan()).cloned();
+
+        let Some(llvm_rt) = llvm_rt else {
+            eprintln!("Unable to locate BorrowSanitizer's LLVM runtime.",);
+            helpers::exit_process(1);
+        };
+
+        let dest_lib = out_dir.join(&llvm_rt.name);
+        if dest_lib.exists() {
+            t!(fs::remove_file(&dest_lib));
+        }
+        command(llvm_ar).arg("qL").arg(&dest_lib).args([llvm_rt.path, lib_path]).run(builder);
+        dest_lib
     }
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Copy, Clone)]
 pub struct BorSan;
 
 impl BorSan {
@@ -2677,7 +2765,7 @@ impl BorSan {
     }
 
     fn relative_path() -> &'static str {
-        "src/tools/bsan"
+        "src/tools/borsan"
     }
 
     fn src_dir(builder: &Builder<'_>) -> PathBuf {

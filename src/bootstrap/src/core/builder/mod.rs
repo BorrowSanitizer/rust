@@ -806,6 +806,7 @@ impl<'a> Builder<'a> {
                 llvm::Lld,
                 llvm::Enzyme,
                 llvm::BorSanPlugin,
+                llvm::BorSanRt,
                 llvm::RustOffload,
                 llvm::CrtBeginEnd,
                 llvm::Tpde,
